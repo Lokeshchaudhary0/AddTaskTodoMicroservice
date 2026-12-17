@@ -1,45 +1,56 @@
 name: Build and Push to ACR
 
 on:
-  workflow_dispatch:  # Isse tum manually GitHub se trigger kar sakte ho
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Docker tag (default = commit SHA)"
+        required: false
 
 permissions:
   id-token: write
   contents: read
-  
+
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
 
     env:
       IMAGE_NAME: todo-add-tasks-api
-      IMAGE_TAG: v1
       ACR_NAME: containerRegistryloukesh
       ACR_LOGIN_SERVER: containerregistryloukesh.azurecr.io
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      - name: Azure Login
+      - name: Azure Login (OIDC)
         uses: Azure/login@v2.3.0
         with:
           client-id: 18f06224-72a9-43aa-9aa5-a62a7f166499
           tenant-id: 0133099f-1aef-43e5-aff4-92411da359d0
           subscription-id: 52dae8f1-4692-461c-8113-1a00e449ef11
 
+      - name: Precheck - ACR exists
+        run: az acr show --name "$ACR_NAME" --query name -o tsv
+
       - name: Log in to ACR
+        run: az acr login --name "$ACR_NAME"
+
+      - name: Resolve image tag
+        id: tag
         run: |
-          az acr login --name $ACR_NAME
+          if [ -n "${{ inputs.image_tag }}" ]; then
+            echo "TAG=${{ inputs.image_tag }}" >> $GITHUB_OUTPUT
+          else
+            echo "TAG=${GITHUB_SHA}" >> $GITHUB_OUTPUT
+          fi
 
       - name: Build Docker Image
-        run: |
-          docker build -t $IMAGE_NAME:$IMAGE_TAG .
+        run: docker build -t $IMAGE_NAME:${{ steps.tag.outputs.TAG }} .
 
       - name: Tag Docker Image for ACR
-        run: |
-          docker tag $IMAGE_NAME:$IMAGE_TAG $ACR_LOGIN_SERVER/$IMAGE_NAME:$IMAGE_TAG
+        run: docker tag $IMAGE_NAME:${{ steps.tag.outputs.TAG }} $ACR_LOGIN_SERVER/$IMAGE_NAME:${{ steps.tag.outputs.TAG }}
 
       - name: Push Docker Image to ACR
-        run: |
-          docker push $ACR_LOGIN_SERVER/$IMAGE_NAME:$IMAGE_TAG
+        run: docker push $ACR_LOGIN_SERVER/$IMAGE_NAME:${{ steps.tag.outputs.TAG }}
