@@ -1,8 +1,9 @@
+import os
+
 import pyodbc
 from fastapi import FastAPI
-from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
-import os
+from pydantic import BaseModel
 
 # Fetch the connection string from the environment variable
 connection_string = os.environ.get('CONNECTION_STRING')
@@ -44,13 +45,12 @@ def create_tasks_table():
             );
         """)
         conn.commit()  
-        return "Add-Tasks API Ready."      
-    except Exception as e:
+    except pyodbc.Error as e:
         print(e)
         if "There is already an object named 'Tasks' in the database." in str(e):
             return "Add-Tasks API Ready."
-        else:
-            return "Error. Please check Logs."
+        return "Error. Please check Logs."
+
     
 
 # Create a new task
