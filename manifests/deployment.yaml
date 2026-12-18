@@ -17,3 +17,9 @@ spec:
         image: containerregistryloukesh.azurecr.io/todo-add-tasks-api:f59ca69b8cd23647b44c54e9288e95752f0237a0
         ports:
         - containerPort: 8000
+        env:
+        - name: CONNECTION_STRING
+          valueFrom:
+            secretKeyRef:
+              name: todo-sql-secret
+              key: connection-string
