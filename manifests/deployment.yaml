@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
       - name: todo-add-tasks-api
-        image: containerregistryloukesh.azurecr.io/todo-add-tasks-api:f59ca69b8cd23647b44c54e9288e95752f0237a0
+        image: containerregistryloukesh.azurecr.io/todo-add-tasks-api:a6202a30360b0c39f1f801a6e6cd8a7357839dac
         ports:
         - containerPort: 8000
         env:
